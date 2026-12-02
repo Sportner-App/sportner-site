@@ -9,8 +9,8 @@ export const site = {
     "Yakınındaki etkinlikleri haritada gör, seviyene uygun olanı seç, katıl.",
   destekEposta: "destek@sportner.app",
   appStore: "https://apps.apple.com/tr/app/sportner/id6805766485",
-  /** Play Console yayini bitmedi; rozet baglanti yerine "Yakinda" kaliyor. */
-  googlePlay: null,
+  googlePlay:
+    "https://play.google.com/store/apps/details?id=com.yagizerdenler.sportner",
 } as const;
 
 export const yasalBaglantilar = [

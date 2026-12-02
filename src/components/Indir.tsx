@@ -4,9 +4,9 @@ import InsaKatmani from "./InsaKatmani";
 import { site } from "@/lib/site";
 
 /**
- * App Store rozeti artik magaza sayfasina gidiyor. Google Play yayini
- * bitmedigi icin o rozet hala baglantisiz: calismayan bir baglanti koymak
- * yerine durum acikca yaziliyor.
+ * Iki rozet de kendi magaza sayfasina gidiyor (Android 2 Ara 2026'da yayina
+ * girdi). MagazaRozeti adres verilmediginde hala baglantisiz duruyor; bir
+ * platform gelecekte yeniden beklemeye girerse o yol korunuyor.
  */
 export default function Indir() {
   return (
@@ -27,8 +27,8 @@ export default function Indir() {
             Bu hafta sonu <span className="text-lime">kimlerle</span> oynayacağını öğren.
           </h2>
           <p data-insa className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted">
-            Sportner App Store&apos;da yayında. Android sürümü yolda; çıktığı gün
-            haberin olsun istersen bize yaz.
+            Sportner artık App Store ve Google Play&apos;de yayında. Ücretsiz
+            indir, ilk etkinliğini bul.
           </p>
         </Beliren>
 
@@ -46,7 +46,8 @@ export default function Indir() {
             />
             <MagazaRozeti
               magaza="Google Play"
-              ustSatir="Yakında"
+              ustSatir="İndir"
+              adres={site.googlePlay}
               simge={
                 <svg viewBox="0 0 24 24" fill="currentColor" className="size-6">
                   <path d="M3.6 2.4c-.27.28-.43.72-.43 1.29v16.62c0 .57.16 1.01.43 1.29l.06.05 9.31-9.31v-.22L3.66 2.35ZM16.1 15.5l-3.1-3.1v-.22l3.1-3.1.07.04 3.68 2.09c1.05.6 1.05 1.57 0 2.17l-3.68 2.09ZM16.17 15.46 13 12.28 3.6 21.65c.35.37.92.41 1.57.05l11-6.24M16.17 8.54 5.17 2.3c-.65-.37-1.22-.32-1.57.04L13 11.72Z" />
