@@ -14,10 +14,33 @@ import {
 import { useOnay } from "./Onay";
 import { ANA_DUGME, Hata, IKINCIL_DUGME, mesaj } from "./ortak";
 
-/** Hesaplanan alıcı sayısının hangi form değerlerine ait olduğu; form değişirse sayı geçersizleşir. */
-type Hesaplanan = { baslik: string; metin: string; sehir: string; sporId: string; sayi: number };
+/**
+ * API'deki NotificationType değerleri. Hizmet duyurusu herkeste varsayılan
+ * açık; kampanya yalnızca açıkça izin verenlere gider ve tanıtım içerdiği için
+ * (App Store 4.5.4) varsayılanı hiçbir zaman açılmaz.
+ */
+const TUR = { kampanya: 50, hizmet: 51 } as const;
+type Tur = (typeof TUR)[keyof typeof TUR];
 
-const ALAN = "w-full rounded-xl border border-line bg-bg px-4 py-3 text-sm outline-none focus:border-lime";
+const TUR_ADI: Record<Tur, string> = {
+  [TUR.kampanya]: "Kampanya",
+  [TUR.hizmet]: "Hizmet duyurusu",
+};
+
+/** Hesaplanan alıcı sayısının hangi form değerlerine ait olduğu; form değişirse sayı geçersizleşir. */
+type Hesaplanan = {
+  baslik: string;
+  metin: string;
+  sehir: string;
+  sporId: string;
+  // Tür de burada: iki kanalın alıcı kitlesi taban tabana zıt, tür değişince
+  // eski sayı ekranda kalmamalı.
+  tur: Tur;
+  sayi: number;
+};
+
+const ALAN =
+  "w-full rounded-xl border border-line bg-bg px-4 py-3 text-sm outline-none focus:border-lime";
 
 export function Duyuru() {
   const [secenekler, setSecenekler] = useState<DuyuruSecenekleri | null>(null);
@@ -25,6 +48,10 @@ export function Duyuru() {
   const [metin, setMetin] = useState("");
   const [sehir, setSehir] = useState("");
   const [sporId, setSporId] = useState("");
+  // Varsayılan bilerek kampanya: yöneticinin türü değiştirmeyi unutması
+  // durumunda bildirim yalnızca izin verenlere gider. Tersi varsayılan, bir
+  // tanıtımı tüm kullanıcılara göndermek olurdu.
+  const [tur, setTur] = useState<Tur>(TUR.kampanya);
   const [hesaplanan, setHesaplanan] = useState<Hesaplanan | null>(null);
   const [hesapliyor, setHesapliyor] = useState(false);
   const [gonderiyor, setGonderiyor] = useState(false);
@@ -54,7 +81,8 @@ export function Duyuru() {
     hesaplanan.baslik === temizBaslik &&
     hesaplanan.metin === temizMetin &&
     hesaplanan.sehir === sehir &&
-    hesaplanan.sporId === sporId
+    hesaplanan.sporId === sporId &&
+    hesaplanan.tur === tur
       ? hesaplanan.sayi
       : null;
 
@@ -65,6 +93,7 @@ export function Duyuru() {
     body: temizMetin,
     city: sehir || null,
     sportId: sporId || null,
+    notificationType: tur,
     ...ek,
   });
 
@@ -73,17 +102,27 @@ export function Duyuru() {
     setHesapliyor(true);
     setHata(null);
     setBasari(null);
-    const anlik = { baslik: temizBaslik, metin: temizMetin, sehir, sporId };
+    const anlik = {
+      baslik: temizBaslik,
+      metin: temizMetin,
+      sehir,
+      sporId,
+      tur,
+    };
     try {
-      const yanit = await istek<DuyuruOnizleme>("/api/admin/announcements/preview", {
-        method: "POST",
-        body: JSON.stringify({
-          title: anlik.baslik,
-          body: anlik.metin,
-          city: anlik.sehir || null,
-          sportId: anlik.sporId || null,
-        }),
-      });
+      const yanit = await istek<DuyuruOnizleme>(
+        "/api/admin/announcements/preview",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            title: anlik.baslik,
+            body: anlik.metin,
+            city: anlik.sehir || null,
+            sportId: anlik.sporId || null,
+            notificationType: anlik.tur,
+          }),
+        },
+      );
       if (no !== sonIstek.current) return;
       setHesaplanan({ ...anlik, sayi: yanit.recipientCount });
     } catch (error) {
@@ -94,7 +133,7 @@ export function Duyuru() {
     } finally {
       if (no === sonIstek.current) setHesapliyor(false);
     }
-  }, [temizBaslik, temizMetin, sehir, sporId]);
+  }, [temizBaslik, temizMetin, sehir, sporId, tur]);
 
   const gonder = async () => {
     if (sayi === null || sayi < 1 || mesgul) return;
@@ -105,7 +144,10 @@ export function Duyuru() {
       baslik: "Duyuru gönderilsin mi?",
       metin: (
         <>
-          <p>{n} kişiye push bildirimi gönderilecek. Geri alınamaz.</p>
+          <p>
+            <strong>{TUR_ADI[tur]}</strong> olarak {n} kişiye push bildirimi
+            gönderilecek. Geri alınamaz.
+          </p>
           <div className="mt-3 rounded-2xl border border-line bg-bg p-3">
             <p className="font-semibold text-ink">{temizBaslik}</p>
             <p className="mt-1 whitespace-pre-line">{temizMetin}</p>
@@ -133,6 +175,7 @@ export function Duyuru() {
       setMetin("");
       setSehir("");
       setSporId("");
+      setTur(TUR.kampanya);
       setHesaplanan(null);
     } catch (error) {
       setHesaplanan(null);
@@ -147,12 +190,32 @@ export function Duyuru() {
       {onayPenceresi}
 
       <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-muted">
-        Duyurular yalnızca uygulamada &apos;Duyurular ve kampanyalar&apos; bildirimini açan kullanıcılara gider. Test
-        hesaplarına ve banlı hesaplara gitmez.
+        {tur === TUR.hizmet
+          ? "Hizmet duyurusu tüm kullanıcılara gider; bu bildirim herkeste varsayılan açıktır. Yalnızca bakım, kesinti, kural değişikliği ve önemli ürün duyuruları için kullanın — tanıtım içeriği buraya girmez."
+          : "Kampanya yalnızca uygulamada bu bildirimi açan kullanıcılara gider. Tanıtım içeriği yalnızca bu kanaldan gönderilebilir."}{" "}
+        Test hesaplarına ve banlı hesaplara gitmez.
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="rounded-3xl border border-line bg-surface p-6">
+          <label htmlFor="duyuru-tur" className="text-sm font-semibold">
+            Tür
+          </label>
+          <select
+            id="duyuru-tur"
+            value={tur}
+            disabled={gonderiyor}
+            onChange={(event) => setTur(Number(event.target.value) as Tur)}
+            className={`mt-2 mb-5 ${ALAN}`}
+          >
+            <option value={TUR.kampanya}>
+              Kampanya — yalnızca izin verenlere
+            </option>
+            <option value={TUR.hizmet}>
+              Hizmet duyurusu — tüm kullanıcılara
+            </option>
+          </select>
+
           <div className="flex items-baseline justify-between">
             <label htmlFor="duyuru-baslik" className="text-sm font-semibold">
               Başlık
@@ -232,7 +295,9 @@ export function Duyuru() {
           <div className="mt-6">
             <Hata metin={hata} />
             {basari ? (
-              <p className="rounded-xl border border-lime/40 bg-lime/10 px-4 py-3 text-sm text-lime">{basari}</p>
+              <p className="rounded-xl border border-lime/40 bg-lime/10 px-4 py-3 text-sm text-lime">
+                {basari}
+              </p>
             ) : null}
           </div>
 
@@ -255,25 +320,41 @@ export function Duyuru() {
             </button>
             {sayi !== null ? (
               sayi > 0 ? (
-                <span className="text-sm font-semibold">Bu duyuru {sayi} kişiye gidecek</span>
+                <span className="text-sm font-semibold">
+                  Bu duyuru {sayi} kişiye gidecek
+                </span>
               ) : (
-                <span className="text-sm text-basketbol">Bu filtreyle izin veren kullanıcı yok</span>
+                <span className="text-sm text-basketbol">
+                  Bu filtreyle izin veren kullanıcı yok
+                </span>
               )
             ) : null}
           </div>
         </div>
 
         <div>
-          <p className="mb-3 font-mono text-xs uppercase tracking-[0.18em] text-soft">Önizleme</p>
+          <p className="mb-3 font-mono text-xs uppercase tracking-[0.18em] text-soft">
+            Önizleme
+          </p>
           <div className="rounded-3xl border border-line bg-surface-2 p-4">
             <div className="rounded-2xl bg-bg p-3.5 ring-1 ring-line">
               <div className="flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo.png" alt="" width={18} height={18} className="size-[18px] rounded-md" />
-                <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-soft">Sportner</span>
+                <img
+                  src="/logo.png"
+                  alt=""
+                  width={18}
+                  height={18}
+                  className="size-[18px] rounded-md"
+                />
+                <span className="text-[0.7rem] font-semibold uppercase tracking-wide text-soft">
+                  Sportner
+                </span>
                 <span className="ml-auto text-[0.7rem] text-soft">şimdi</span>
               </div>
-              <p className="mt-2 break-words text-sm font-semibold">{temizBaslik || "Başlık"}</p>
+              <p className="mt-2 break-words text-sm font-semibold">
+                {temizBaslik || "Başlık"}
+              </p>
               <p className="mt-0.5 whitespace-pre-line break-words text-sm leading-snug text-muted">
                 {temizMetin || "Duyuru metni burada görünecek."}
               </p>
