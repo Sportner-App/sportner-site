@@ -8,6 +8,7 @@ export const site = {
     "oyuncu arayanla oynamak isteyeni buluşturan bir topluluk uygulaması. " +
     "Yakınındaki etkinlikleri haritada gör, seviyene uygun olanı seç, katıl.",
   destekEposta: "destek@sportner.app",
+  instagram: "https://www.instagram.com/sportner.app/",
   appStore: "https://apps.apple.com/tr/app/sportner/id6805766485",
   googlePlay:
     "https://play.google.com/store/apps/details?id=com.yagizerdenler.sportner",

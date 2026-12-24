@@ -69,6 +69,16 @@ export default function Altlik() {
                   {site.destekEposta}
                 </a>
               </li>
+              <li>
+                <a
+                  href={site.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[0.9375rem] text-muted transition-colors hover:text-ink"
+                >
+                  Instagram
+                </a>
+              </li>
             </ul>
           </div>
         </div>
